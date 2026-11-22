@@ -1,0 +1,24 @@
+[project]
+name = "llm-probability-error-analysis"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "TB" }
+]
+requires-python = ">=3.15"
+dependencies = [
+    "dotenv>=0.9.9",
+    "numpy>=2.5.5",
+    "openai>=3.57.0",
+    "pandas>=3.1.1",
+    "python-dotenv>=1.2.4",
+    "tqdm>=4.70.1",
+]
+
+[project.scripts]
+run-models = "llm_probability_error_analysis.run_models:main"
+
+[build-system]
+requires = ["uv_build>=0.13.8,<0.14.0"]
+build-backend = "uv_build"

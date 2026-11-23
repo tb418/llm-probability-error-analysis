@@ -18,6 +18,7 @@ dependencies = [
 
 [project.scripts]
 run-models = "llm_probability_error_analysis.run_models:main"
+grade = "llm_probability_error_analysis.grade:main"
 
 [build-system]
 requires = ["uv_build>=0.13.8,<0.14.0"]

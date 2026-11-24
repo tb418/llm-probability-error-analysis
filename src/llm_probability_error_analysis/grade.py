@@ -28,14 +28,31 @@ def append_newline(path, line):
         return False
 
 def main():
-    problems = read_jsonl("./data/problems.jsonl")
-    queries = read_jsonl("./data/raw/2026-11-22_19-23-50.jsonl")
+    parser = argparse.ArgumentParser(
+                    prog='run-models',
+                    description='Saves output of models responses to probability questions.',
+                    epilog='Text at the bottom of help')
+
+    parser.add_argument("file", metavar="FILE", type=str, help="Ungraded data file path")
+    parser.add_argument("-p", "--problems", metavar="FILE", type=str, default="./data/problems.jsonl", help="Problems file path")
+
+    args = parser.parse_args()
+
+    if not args.file:
+        parser.print_help()
+        sys.exit(0)
+
+    problems = read_jsonl(args.problems)
+    queries = read_jsonl(args.file)
+
+    index = args.file.rfind(".")
+    out_path = args.file[:index]+"-graded"+args.file[index:]
 
     for q in queries:
         for p in problems:
             if p["problem_id"] == q["problem_id"]:
                 q["correct"] = (p["answer"] == q["answer"])
-                append_newline("./data/raw/2026-11-22_19-23-50-graded.jsonl", q)
+                append_newline(out_path, q)
 
 if __name__ == "__main__":
     main()

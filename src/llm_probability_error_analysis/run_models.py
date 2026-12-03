@@ -1,151 +1,226 @@
-import argparse, sys, os
-import json, datetime, pathlib
+import argparse
+import datetime
+import json
+import os
+import pathlib
+import sys
+import urllib.request
+from decimal import Decimal, ROUND_HALF_UP
 
-from typing import TypedDict
 from dotenv import load_dotenv
 from openai import OpenAI
 
-tools = [{
+SUBMIT_ANSWER = [{
     "type": "function",
     "name": "submit_answer",
-    "description": "Submit your final answer after working through the question.",
+    "description": "Submit the final decimal answer.",
     "parameters": {
         "type": "object",
         "properties": {
             "answer": {
                 "type": "number",
-                "description": "The exact numerical answer as a decimal number. Round to 4 decimal places. Write -1 if you could not find an answer.",
+                "description": "The answer rounded to 4 decimal places. Use -1 if you cannot answer.",
             }
         },
         "required": ["answer"],
     },
 }]
 
-class Problem(TypedDict):
-    problem_id: int
-    question: str
-    answer: float
+WORKING_INSTRUCTIONS = (
+    "Solve the problem step by step. "
+    "Write the working in your message. "
+    "Do not call a tool."
+)
+
+ANSWER_INSTRUCTIONS = (
+    "Call submit_answer with the decimal from the working above, "
+    "rounded to 4 decimal places. Use -1 if you cannot answer."
+)
 
 
-def load_problems(path: str):
+def parse_args():
+    parser = argparse.ArgumentParser(description="Query models on probability problems.")
+
+    parser.add_argument("models", nargs="+", metavar="MODEL", help="Model IDs")
+    parser.add_argument("-r", "--reasoning", nargs="+", default=["low"], metavar="LEVEL", help="Reasoning levels")
+    parser.add_argument("-p", "--problems", type=pathlib.Path, default=pathlib.Path("data/problems.jsonl"), help="Problems file")
+    parser.add_argument("-o", "--output", type=pathlib.Path, default=pathlib.Path("data/raw"), help="Output directory")
+
+    return parser.parse_args()
+
+
+def load_problems(path):
+    problems = []
+    with path.open(encoding="utf-8") as file:
+        for line in file:
+            if line.strip():
+                problems.append(json.loads(line))
+    
+    return problems
+
+
+def load_reasoning(models):
+    with urllib.request.urlopen("https://openrouter.ai/api/v1/models") as response:
+        catalog = json.load(response)["data"]
+    by_id = {model["id"]: model for model in catalog}
+    reasoning = {}
+    for model in models:
+        if model not in by_id:
+            print(f"ERROR: Unknown model {model}")
+            sys.exit(1)
+        info = by_id[model].get("reasoning") or {}
+        if "supported_efforts" not in info:
+            reasoning[model] = []
+        else:
+            reasoning[model] = info["supported_efforts"]
+    return reasoning
+
+
+def build_jobs(models, reasoning, problems, model_reasoning):
+    jobs = []
+    for model in models:
+        if model not in model_reasoning:
+            print(f"ERROR: No reasoning levels for {model}")
+            sys.exit(1)
+        supported = model_reasoning[model]
+        if supported is None:
+            levels = list(reasoning)
+        elif not supported:
+            levels = [None]
+        else:
+            levels = [level for level in reasoning if level in supported]
+            if not levels:
+                print(f"ERROR: {model} accepts {', '.join(supported)}")
+                sys.exit(1)
+        for level in levels:
+            for problem in problems:
+                jobs.append((model, level, problem))
+    return jobs
+
+
+def write_row(path, row):
+    with path.open("a", encoding="utf-8") as file:
+        file.write(json.dumps(row) + "\n")
+
+
+def request_working(client, model, reasoning, problem):
+    kwargs = {
+        "model": model,
+        "instructions": WORKING_INSTRUCTIONS,
+        "input": problem["question"],
+    }
+    if reasoning is not None:
+        kwargs["reasoning"] = {"effort": reasoning}
+    res = client.responses.create(**kwargs)
+    text = ""
+    for item in res.output:
+        if item.type == "message":
+            text += "".join(block.text for block in item.content if block.type == "output_text")
+    if not text.strip():
+        raise RuntimeError("No working")
+    return text
+
+
+def request_answer(client, model, reasoning, problem, working):
+    conversation = [
+        {"role": "user", "content": problem["question"]},
+        {"role": "assistant", "content": working},
+    ]
+    kwargs = {
+        "model": model,
+        "instructions": ANSWER_INSTRUCTIONS,
+        "input": conversation,
+        "tools": SUBMIT_ANSWER,
+        "tool_choice": {"type": "function", "name": "submit_answer"},
+    }
+    if reasoning is not None:
+        kwargs["reasoning"] = {"effort": reasoning}
+    for _ in range(2):
+        res = client.responses.create(**kwargs)
+        for item in res.output:
+            if item.type == "function_call" and item.name == "submit_answer":
+                try:
+                    parsed = json.loads(item.arguments)
+                except json.JSONDecodeError:
+                    continue
+                if isinstance(parsed, dict) and "answer" in parsed:
+                    return parsed["answer"]
+    raise RuntimeError("No answer")
+
+
+def is_correct(answer, problem):
+    place = Decimal("0.0001")
+    submitted = Decimal(str(answer)).quantize(place, rounding=ROUND_HALF_UP)
+    expected = Decimal(str(problem["answer"])).quantize(place, rounding=ROUND_HALF_UP)
+    return submitted == expected
+
+
+def run_one(client, model, reasoning, problem):
+    working = ""
+    answer = None
+    error = None
     try:
-        with open(path, encoding="utf-8") as f:
-            return [json.loads(line) for line in f if line.strip()]
-    except:
-        print(f"ERROR: Could not load problems {path}")
-        return []
-
-def save_query(path: str, working: str, answer: float, model_id: str, reasoning: str, problem_id: int, run_id: int) -> Bool:
-    error = ""
-    if not working:
-        print("ERROR: Missing working out")
-        error += "no working, "
-    if not answer:
-        print("ERROR: Missing tool call")
-        error += "missing tool call, "
-    if error:
-        error = error[:-2]
-
-    record = {
-        "problem_id": problem_id,
-        "model": model_id,
-        "run": run_id,
-        "reasoning_effort": reasoning,
-        "timestamp": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+        working = request_working(client, model, reasoning, problem)
+        answer = request_answer(client, model, reasoning, problem, working)
+    except Exception as exc:
+        error = str(exc)
+    return {
+        "problem_id": problem["problem_id"],
+        "model": model,
+        "reasoning": reasoning,
+        "run": 1, # Only runs once for now
         "answer": answer,
         "working": working,
+        "correct": error is None and is_correct(answer, problem),
         "error": error,
     }
-    
-    try:
-        path = pathlib.Path(path)
-        path.parent.mkdir(parents=True, exist_ok=True)
-        with path.open("a", encoding="utf-8") as f:
-            f.write(json.dumps(record) + "\n")
-        print(f"Saved {model_id} problem {problem_id} run {run_id}")
-        return True
-    except:
-        print(f"ERROR: Could not save {model_id} problem {problem_id} run {run_id}")
-        return False
-    return False
 
 
-def query_model(client: OpenAI, model_id: str, reasoning: str, problem: Problem, output_path: str) -> None:
-    instructions = (
-        "Solve the problem step by step. "
-        "Show your working out in a message. "
-        "When you have the final decimal, call submit_answer. "
-        "Round to 4 decimal places. Use -1 if you cannot answer."
-    )
-    conversation = [{"role": "user", "content": problem["question"]},
-        {"role": "user", "content": "Solve the problem then send working out in a message."}]
-    working, messageDone, parsed = "", False, None
-    
-    for _ in range(10):
-        res = client.responses.create(
-            model=model_id,
-            instructions=instructions,
-            input=conversation,
-            tools=tools,
-            tool_choice="auto",
-            reasoning={"effort": reasoning, "summary": "detailed"},
-        )
-        
-        for item in res.output:
-            if item.type == "message":
-                text = "".join(b.text for b in item.content if b.type == "output_text")
-                if text:
-                    working += text
-                    conversation.append({"role": "assistant", "content": text})
-                    messageDone = True
-                    conversation.append({
-                        "role": "user",
-                        "content": "Call submit_answer with the decimal from your solution, rounded to 4 decimal places.",
-                    })
-            if item.type == "function_call" and item.name == "submit_answer":
-                if messageDone:
-                    parsed = json.loads(item.arguments)
-                else:
-                    conversation.append({
-                        "role": "user",
-                        "content": "No working out provided. Send working out before calling submit_answer.",
-                    })
+def run_jobs(client, jobs, path):
+    for model, reasoning, problem in jobs:
+        row = run_one(client, model, reasoning, problem)
+        write_row(path, row)
 
-        if parsed:
-            break
-
-    save_query(output_path, working, parsed.get("answer") if parsed else None, model_id, reasoning, problem["problem_id"], 1)
 
 def main():
-    load_dotenv()
+    # Setup parser and get arguments. Print help and terminate if wrong arguments
+    args = parse_args()
 
-    parser = argparse.ArgumentParser(
-                    prog='run-models',
-                    description='Saves output of models responses to probability questions.',
-                    epilog='Text at the bottom of help')
-
-    parser.add_argument("models", metavar="MODEL_ID", type=str, nargs="+", help="Model ID (e.g. openai/gpt-6.2-luna)")
-    parser.add_argument("-r", "--reasoning", metavar="LEVEL", type=str, default="low", help="Reasoning level (e.g. medium)")
-    parser.add_argument("-o", "--output", metavar="LEVEL", type=str, default="./data/raw/", help="Raw output path")
-    parser.add_argument("-p", "--problems", metavar="LEVEL", type=str, default="./data/problems.jsonl", help="Problems file location")
-
-    if len(sys.argv) == 1:
-        parser.print_help()
-        sys.exit(0)
-
-    args = parser.parse_args()
-    client = OpenAI(
-        base_url="https://openrouter.ai/api/v1",
-        api_key=os.getenv("OPENROUTER_API_KEY"),
-    )
+    # Load problems
+    if not args.problems.is_file():
+        print(f"ERROR: Cannot read problems file {args.problems}")
+        sys.exit(1)
 
     problems = load_problems(args.problems)
-    problems_path = args.output+f"{datetime.datetime.now().strftime("%Y-%m-%d_%H-%M-%S")}.jsonl"
+    if not problems:
+        print(f"ERROR: No problems in {args.problems}")
+        sys.exit(1)
 
-    for model_id in args.models:
-        print(f"Running queries on {model_id}...")
-        for problem in problems:
-            query_model(client, model_id, args.reasoning, problem, problems_path)
+    # Load dotenv and api key
+    load_dotenv()
+    api_key = os.getenv("OPENROUTER_API_KEY")
+    if not api_key:
+        print("ERROR: OPENROUTER_API_KEY is not set")
+        sys.exit(1)
+
+    # OpenAI load client
+    client = OpenAI(
+        base_url="https://openrouter.ai/api/v1",
+        api_key=api_key,
+    )
+
+    # Generate path
+    args.output.mkdir(parents=True, exist_ok=True)
+    timestamp = datetime.datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+    path = args.output / f"{timestamp}.jsonl"
+
+    # Create jobs checking reasoning with models
+    model_reasoning = load_reasoning(args.models)
+    jobs = build_jobs(args.models, args.reasoning, problems, model_reasoning)
+
+    # Run queries on models
+    run_jobs(client, jobs, path)
+
 
 if __name__ == "__main__":
     main()

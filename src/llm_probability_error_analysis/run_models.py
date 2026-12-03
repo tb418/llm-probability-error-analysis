@@ -35,33 +35,25 @@ def load_problems(path: str):
         print(f"ERROR: Could not load problems {path}")
         return []
 
-def save_query(path: str, res: Response, model_id: str, reasoning: str, problem_id: int, run_id: int) -> Bool:
-    working, parsed, error = "", None, None
-    for item in res.output:
-        if item.type == "message":
-            working += "".join(b.text for b in item.content if b.type == "output_text")
-        elif item.type == "function_call" and item.name == "submit_answer":
-            try:
-                parsed = json.loads(item.arguments)
-            except json.JSONDecodeError:
-                error = "Bad tool call"
-                print("ERROR: Bad tool call")
-    if not parsed:
-        error = "Missing answer"
-        print("ERROR: Missing tool call. No answer")
-        return False
+def save_query(path: str, working: str, answer: float, model_id: str, reasoning: str, problem_id: int, run_id: int) -> Bool:
+    error = ""
+    if not working:
+        print("ERROR: Missing working out")
+        error += "no working, "
+    if not answer:
+        print("ERROR: Missing tool call")
+        error += "missing tool call, "
+    if error:
+        error = error[:-2]
 
     record = {
         "problem_id": problem_id,
         "model": model_id,
-        "model_served": res.model if res else None,
         "run": run_id,
         "reasoning_effort": reasoning,
         "timestamp": datetime.datetime.now(datetime.timezone.utc).isoformat(),
-        "answer": parsed.get("answer") if parsed else None,
+        "answer": answer,
         "working": working,
-        "usage": res.usage.model_dump() if res and res.usage else None,
-        "raw": res.model_dump() if res else None,
         "error": error,
     }
     
@@ -79,19 +71,50 @@ def save_query(path: str, res: Response, model_id: str, reasoning: str, problem_
 
 
 def query_model(client: OpenAI, model_id: str, reasoning: str, problem: Problem, output_path: str) -> None:
-    res = client.responses.create(
-        model=model_id,
-        instructions="Solve the problem step by step, showing your working in a message. "
-                 "Then you MUST call submit_answer with your final answer.",
-        input=problem["question"],
-        tools=tools,
-        tool_choice="auto",
-        reasoning={
-            "effort": reasoning,
-            "summary": "detailed"
-        }
+    instructions = (
+        "Solve the problem step by step. "
+        "Show your working out in a message. "
+        "When you have the final decimal, call submit_answer. "
+        "Round to 4 decimal places. Use -1 if you cannot answer."
     )
-    save_query(output_path, res, model_id, reasoning, problem["problem_id"], 1)
+    conversation = [{"role": "user", "content": problem["question"]},
+        {"role": "user", "content": "Solve the problem then send working out in a message."}]
+    working, messageDone, parsed = "", False, None
+    
+    for _ in range(10):
+        res = client.responses.create(
+            model=model_id,
+            instructions=instructions,
+            input=conversation,
+            tools=tools,
+            tool_choice="auto",
+            reasoning={"effort": reasoning, "summary": "detailed"},
+        )
+        
+        for item in res.output:
+            if item.type == "message":
+                text = "".join(b.text for b in item.content if b.type == "output_text")
+                if text:
+                    working += text
+                    conversation.append({"role": "assistant", "content": text})
+                    messageDone = True
+                    conversation.append({
+                        "role": "user",
+                        "content": "Call submit_answer with the decimal from your solution, rounded to 4 decimal places.",
+                    })
+            if item.type == "function_call" and item.name == "submit_answer":
+                if messageDone:
+                    parsed = json.loads(item.arguments)
+                else:
+                    conversation.append({
+                        "role": "user",
+                        "content": "No working out provided. Send working out before calling submit_answer.",
+                    })
+
+        if parsed:
+            break
+
+    save_query(output_path, working, parsed.get("answer") if parsed else None, model_id, reasoning, problem["problem_id"], 1)
 
 def main():
     load_dotenv()

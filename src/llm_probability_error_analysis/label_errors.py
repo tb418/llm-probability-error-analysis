@@ -1,14 +1,21 @@
-import argparse, sys, os
-import json, datetime, pathlib
+import argparse
+import json
+import os
+import pathlib
+import sys
 
-from typing import TypedDict
 from dotenv import load_dotenv
 from openai import OpenAI
+from tqdm import tqdm
 
-tools = [{
+LABEL_ERROR = [{
     "type": "function",
     "name": "label_error",
-    "description": "Submit first error found in the working from one of the labels provided. Use the exact spelling of the labels provided. Otherwise if the label does not exist, enter a new label in and it will be added to the list. The label should be one or a few words in length, start with a capital letter and not end with a fullstop.",
+    "description": (
+        "Submit the first error found in the attempt. "
+        "Use the exact spelling of a provided label, or create a new one. "
+        "A new label is one or a few words, starts with a capital letter, and has no full stop."
+    ),
     "parameters": {
         "type": "object",
         "properties": {
@@ -21,108 +28,132 @@ tools = [{
     },
 }]
 
-def load_data(path):
-    try:
-        with open(path, encoding="utf-8") as f:
-            return [json.loads(line) for line in f if line.strip()]
-    except:
-        print(f"ERROR: Could not load {path}")
-        return []
+LABEL_INSTRUCTIONS = (
+    "Find the first error in the attempted working. "
+    "The correct working is provided after the attempt. "
+    "The correct answer is the last line after \"FINAL ANSWER:\" and is correct to at least 4 decimal places. "
+    "Call label_error with one of these labels, or create a new one: {labels}."
+)
 
-def append_newline(path, line):
-    try:
-        path = pathlib.Path(path)
-        path.parent.mkdir(parents=True, exist_ok=True)
-        with path.open("a", encoding="utf-8") as f:
-            f.write(json.dumps(line) + "\n")
-        return True
-    except:
-        print(f"ERROR: Could not save to {path}")
-        return False
+STARTING_LABELS = {"None", "Unidentified", "No answer submitted", "Arithmetic"}
 
-def label_error(line, problem, labels, model_id, reasoning, client):
-    if not str(line.get("working") or "").strip():
-        line["error_label"] = "No answer submitted"
-        print(f"Problem {line["problem_id"]}, Run {line["run"]} - No answer submitted")
-        return line, labels
 
+def parse_args():
+    parser = argparse.ArgumentParser(description="Label errors in a probability run.")
+    parser.add_argument("model", metavar="MODEL", help="Labeler model ID")
+    parser.add_argument("file", type=pathlib.Path, metavar="FILE", help="Run file")
+    parser.add_argument("-p", "--problems", type=pathlib.Path, default=pathlib.Path("data/problems.jsonl"), help="Problems file")
+    parser.add_argument("-r", "--reasoning", default="low", metavar="LEVEL", help="Reasoning level")
+    return parser.parse_args()
+
+
+def load_jsonl(path):
+    rows = []
+    with path.open(encoding="utf-8") as file:
+        for line in file:
+            if line.strip():
+                rows.append(json.loads(line))
+    return rows
+
+
+def write_row(path, row):
+    with path.open("a", encoding="utf-8") as file:
+        file.write(json.dumps(row) + "\n")
+
+
+def request_label(client, model, reasoning, row, problem, labels):
     choices = sorted(labels - {"None"})
-    for _ in range(10):
-        res = client.responses.create(
-            model=model_id,
-            instructions=f"Find the first error in the attempted working. The correct working is provided after the attempt. The correct answer is the last line after \"FINAL ANSWER:\" and is correct to at least 4 decimal places. Once you have found the error, submit your response by calling `label_error` choosing from one of the following labels or create a new error: {choices}.",
-            input=f"Question: {problem["question"]}\n\nAttempted working:\n{line["working"]}\n\nAttempted answer: {line["answer"]}\n\nCorrect working:\n{problem["working"]}\n\nFINAL ANSWER: {problem["answer"]}",
-            tools=tools,
-            tool_choice={"type": "function", "name": "label_error"},
-            reasoning={
-                "effort": reasoning,
-                "summary": "detailed"
-            }
-        )
-        parsed = None
+    kwargs = {
+        "model": model,
+        "instructions": LABEL_INSTRUCTIONS.format(labels=choices),
+        "input": (
+            f"Question: {problem['question']}\n\n"
+            f"Attempted working:\n{row['working']}\n\n"
+            f"Attempted answer: {row['answer']}\n\n"
+            f"Correct working:\n{problem['working']}\n\n"
+            f"FINAL ANSWER: {problem['answer']}"
+        ),
+        "tools": LABEL_ERROR,
+        "tool_choice": {"type": "function", "name": "label_error"},
+    }
+    if reasoning is not None:
+        kwargs["reasoning"] = {"effort": reasoning}
+    for _ in range(2):
+        res = client.responses.create(**kwargs)
         for item in res.output:
             if item.type == "function_call" and item.name == "label_error":
                 try:
                     parsed = json.loads(item.arguments)
                 except json.JSONDecodeError:
-                    print(f"ERROR: Problem {line["problem_id"]}, Run {line["run"]} - bad tool call")
-        label = parsed.get("label") if parsed else None
-        if not label or label == "None":
-            print(f"ERROR: Problem {line["problem_id"]}, Run {line["run"]} - missing tool call")
-            continue
-        labels.add(label)
-        line["error_label"] = label
-        print(f"Problem {line["problem_id"]}, Run {line["run"]} - {label}")
-        return line, labels
+                    continue
+                if isinstance(parsed, dict):
+                    label = parsed.get("label")
+                    if isinstance(label, str) and label.strip() and label != "None":
+                        return label.strip()
+    raise RuntimeError("No label")
 
-    line["error_label"] = "Unidentified"
-    print(f"Problem {line["problem_id"]}, Run {line["run"]} - Unidentified")
-    return line, labels
+
+def label_row(client, model, reasoning, row, problem, labels):
+    if row["correct"]:
+        row["error_label"] = "None"
+        return row
+    if not str(row.get("working") or "").strip():
+        row["error_label"] = "No answer submitted"
+        return row
+    if problem is None:
+        row["error_label"] = "Unidentified"
+        return row
+    try:
+        row["error_label"] = request_label(client, model, reasoning, row, problem, labels)
+    except Exception as exc:
+        row["error_label"] = "Unidentified"
+        row["label_error"] = str(exc)
+    return row
+
+
+def label_rows(client, model, reasoning, rows, problems, path):
+    labels = set(STARTING_LABELS)
+    for row in tqdm(rows):
+        problem = problems.get(row["problem_id"])
+        labeled = label_row(client, model, reasoning, row, problem, labels)
+        if labeled["error_label"] not in labels:
+            labels.add(labeled["error_label"])
+        write_row(path, labeled)
+        tqdm.write(f"Problem {labeled['problem_id']}: {labeled['error_label']}")
+    tqdm.write(f"Wrote {path}")
+
 
 def main():
+    args = parse_args()
+
+    if not args.file.is_file():
+        print(f"ERROR: Cannot read run file {args.file}")
+        sys.exit(1)
+    if not args.problems.is_file():
+        print(f"ERROR: Cannot read problems file {args.problems}")
+        sys.exit(1)
+
+    rows = load_jsonl(args.file)
+    problems = {problem["problem_id"]: problem for problem in load_jsonl(args.problems)}
+    if not rows:
+        print(f"ERROR: No rows in {args.file}")
+        sys.exit(1)
+
     load_dotenv()
-
-    parser = argparse.ArgumentParser(
-                    prog='run-models',
-                    description='Saves output of models responses to probability questions.',
-                    epilog='Text at the bottom of help')
-
-    parser.add_argument("model", metavar="MODEL_ID", type=str, help="Model ID (e.g. openai/gpt-6.2-astra)")
-    parser.add_argument("-f", "--file", metavar="FILE", type=str, required=True, help="Graded data file path")
-    parser.add_argument("-p", "--problems", metavar="FILE", type=str, default="./data/problems.jsonl", help="Problems file path")
-    parser.add_argument("-r", "--reasoning", metavar="LEVEL", type=str, default="low", help="Reasoning level (e.g. medium)")
-
-    args = parser.parse_args()
-
-    if not args.model:
-        parser.print_help()
-        sys.exit(0)
+    api_key = os.getenv("OPENROUTER_API_KEY")
+    if not api_key:
+        print("ERROR: OPENROUTER_API_KEY is not set")
+        sys.exit(1)
 
     client = OpenAI(
         base_url="https://openrouter.ai/api/v1",
-        api_key=os.getenv("OPENROUTER_API_KEY"),
+        api_key=api_key,
+        timeout=180,
     )
 
-    data = load_data(args.file)
-    problems = {p["problem_id"]: p for p in load_data(args.problems)}
+    path = args.file.with_name(f"{args.file.stem}-labeled{args.file.suffix}")
+    label_rows(client, args.model, args.reasoning, rows, problems, path)
 
-    labels = {"None", "Unidentified", "No answer submitted", "Arithmetic"}
-
-    index = args.file.rfind(".")
-    out_path = args.file[:index-7]+"-labeled"+args.file[index:]
-
-    for line in data:
-        if not line["correct"]:
-            problem = problems.get(line["problem_id"])
-            if problem is None:
-                line["error_label"] = "Unidentified"
-                print(f"ERROR: Problem {line["problem_id"]}, Run {line["run"]} - no matching problem")
-            else:
-                line, labels = label_error(line, problem, labels, args.model, args.reasoning, client)
-        else:
-            line["error_label"] = "None"
-        append_newline(out_path, line)
-            
 
 if __name__ == "__main__":
     main()

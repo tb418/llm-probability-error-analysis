@@ -11,6 +11,9 @@ from dotenv import load_dotenv
 from openai import OpenAI
 from tqdm import tqdm
 
+import threading
+from concurrent.futures import ThreadPoolExecutor, as_completed
+
 SUBMIT_ANSWER = [{
     "type": "function",
     "name": "submit_answer",
@@ -38,6 +41,8 @@ ANSWER_INSTRUCTIONS = (
     "rounded to 4 decimal places. Use -1 if you cannot answer."
 )
 
+write_lock = threading.Lock()
+
 
 def parse_args():
     parser = argparse.ArgumentParser(description="Query models on probability problems.")
@@ -46,6 +51,7 @@ def parse_args():
     parser.add_argument("-r", "--reasoning", nargs="+", default=["low"], metavar="LEVEL", help="Reasoning levels")
     parser.add_argument("-p", "--problems", type=pathlib.Path, default=pathlib.Path("data/problems.jsonl"), help="Problems file")
     parser.add_argument("-o", "--output", type=pathlib.Path, default=pathlib.Path("data/raw"), help="Output directory")
+    parser.add_argument("-w", "--workers", type=int, default=4, choices=range(1, 33), metavar="N", help="Parallel requests")
 
     return parser.parse_args()
 
@@ -100,8 +106,9 @@ def build_jobs(models, reasoning, problems, model_reasoning):
 
 
 def write_row(path, row):
-    with path.open("a", encoding="utf-8") as file:
-        file.write(json.dumps(row) + "\n")
+    with write_lock:
+        with path.open("a", encoding="utf-8") as file:
+            file.write(json.dumps(row) + "\n")
 
 
 def request_working(client, model, reasoning, problem):
@@ -177,20 +184,36 @@ def run_one(client, model, reasoning, problem):
     }
 
 
-def run_jobs(client, jobs, path):
-    bar = tqdm(total=len(jobs))
-    current = None
+def run_jobs(client, jobs, path, workers):
+    remaining = {}
     for model, reasoning, problem in jobs:
-        if (model, reasoning) != current:
-            if current is not None:
-                tqdm.write(f"Finished querying {current[0]} on {current[1]}...")
+        remaining[(model, reasoning)] = remaining.get((model, reasoning), 0) + 1
+    started = set()
+    state = threading.Lock()
+    bar = tqdm(total=len(jobs))
+
+    def work(job):
+        model, reasoning, problem = job
+        pair = (model, reasoning)
+        with state:
+            first = pair not in started
+            if first:
+                started.add(pair)
+        if first:
             tqdm.write(f"Querying {model} on {reasoning}...")
-            current = (model, reasoning)
         row = run_one(client, model, reasoning, problem)
         write_row(path, row)
+        with state:
+            remaining[pair] -= 1
+            last = remaining[pair] == 0
+        if last:
+            tqdm.write(f"Finished querying {model} on {reasoning}...")
         bar.update(1)
-    if current is not None:
-        tqdm.write(f"Finished querying {current[0]} on {current[1]}...")
+
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        futures = [pool.submit(work, job) for job in jobs]
+        for future in as_completed(futures):
+            future.result()
     bar.close()
 
 
@@ -232,7 +255,7 @@ def main():
     jobs = build_jobs(args.models, args.reasoning, problems, model_reasoning)
 
     # Run queries on models
-    run_jobs(client, jobs, path)
+    run_jobs(client, jobs, path, args.workers)
 
 
 if __name__ == "__main__":

@@ -3,6 +3,8 @@ import json
 import os
 import pathlib
 import sys
+import threading
+from concurrent.futures import ThreadPoolExecutor, as_completed
 
 from dotenv import load_dotenv
 from openai import OpenAI
@@ -40,10 +42,13 @@ STARTING_LABELS = {"None", "Unidentified", "No answer submitted", "Arithmetic"}
 
 def parse_args():
     parser = argparse.ArgumentParser(description="Label errors in a probability run.")
+
     parser.add_argument("model", metavar="MODEL", help="Labeler model ID")
     parser.add_argument("file", type=pathlib.Path, metavar="FILE", help="Run file")
     parser.add_argument("-p", "--problems", type=pathlib.Path, default=pathlib.Path("data/problems.jsonl"), help="Problems file")
     parser.add_argument("-r", "--reasoning", default="low", metavar="LEVEL", help="Reasoning level")
+    parser.add_argument("-w", "--workers", type=int, default=4, choices=range(1, 33), metavar="N", help="Parallel requests")
+    
     return parser.parse_args()
 
 
@@ -56,9 +61,13 @@ def load_jsonl(path):
     return rows
 
 
+write_lock = threading.Lock()
+
+
 def write_row(path, row):
-    with path.open("a", encoding="utf-8") as file:
-        file.write(json.dumps(row) + "\n")
+    with write_lock:
+        with path.open("a", encoding="utf-8") as file:
+            file.write(json.dumps(row) + "\n")
 
 
 def request_label(client, model, reasoning, row, problem, labels):
@@ -111,16 +120,40 @@ def label_row(client, model, reasoning, row, problem, labels):
     return row
 
 
-def label_rows(client, model, reasoning, rows, problems, path):
+def label_rows(client, model, reasoning, rows, problems, file, path, workers):
+    pair = (model, reasoning)
+    remaining = {pair: len(rows)}
+    started = set()
     labels = set(STARTING_LABELS)
-    for row in tqdm(rows):
+    state = threading.Lock()
+    bar = tqdm(total=len(rows))
+
+    def work(row):
         problem = problems.get(row["problem_id"])
-        labeled = label_row(client, model, reasoning, row, problem, labels)
-        if labeled["error_label"] not in labels:
-            labels.add(labeled["error_label"])
+        with state:
+            first = pair not in started
+            if first:
+                started.add(pair)
+            choices = set(labels)
+        if first:
+            tqdm.write(f"Querying {model} on {reasoning} for {file}...")
+        labeled = label_row(client, model, reasoning, row, problem, choices)
         write_row(path, labeled)
-        tqdm.write(f"Problem {labeled['problem_id']}: {labeled['error_label']}")
-    tqdm.write(f"Wrote {path}")
+        with state:
+            if labeled["error_label"] not in labels:
+                labels.add(labeled["error_label"])
+            remaining[pair] -= 1
+            last = remaining[pair] == 0
+        if last:
+            tqdm.write(f"Finished querying {model} on {reasoning}...")
+        bar.update(1)
+
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        futures = [pool.submit(work, row) for row in rows]
+        for future in as_completed(futures):
+            future.result()
+    bar.close()
+    tqdm.write(f"Wrote to {path}")
 
 
 def main():
@@ -152,7 +185,7 @@ def main():
     )
 
     path = args.file.with_name(f"{args.file.stem}-labeled{args.file.suffix}")
-    label_rows(client, args.model, args.reasoning, rows, problems, path)
+    label_rows(client, args.model, args.reasoning, rows, problems, args.file, path, args.workers)
 
 
 if __name__ == "__main__":

@@ -215,6 +215,7 @@ def run_jobs(client, jobs, path, workers):
         for future in as_completed(futures):
             future.result()
     bar.close()
+    tqdm.write(f"Wrote to {path}")
 
 
 def main():

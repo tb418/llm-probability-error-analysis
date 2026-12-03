@@ -9,6 +9,7 @@ from decimal import Decimal, ROUND_HALF_UP
 
 from dotenv import load_dotenv
 from openai import OpenAI
+from tqdm import tqdm
 
 SUBMIT_ANSWER = [{
     "type": "function",
@@ -177,9 +178,20 @@ def run_one(client, model, reasoning, problem):
 
 
 def run_jobs(client, jobs, path):
+    bar = tqdm(total=len(jobs))
+    current = None
     for model, reasoning, problem in jobs:
+        if (model, reasoning) != current:
+            if current is not None:
+                tqdm.write(f"Finished querying {current[0]} on {current[1]}...")
+            tqdm.write(f"Querying {model} on {reasoning}...")
+            current = (model, reasoning)
         row = run_one(client, model, reasoning, problem)
         write_row(path, row)
+        bar.update(1)
+    if current is not None:
+        tqdm.write(f"Finished querying {current[0]} on {current[1]}...")
+    bar.close()
 
 
 def main():
@@ -207,6 +219,7 @@ def main():
     client = OpenAI(
         base_url="https://openrouter.ai/api/v1",
         api_key=api_key,
+        timeout=180,
     )
 
     # Generate path

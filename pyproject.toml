@@ -16,6 +16,12 @@ dependencies = [
     "tqdm>=4.70.1",
 ]
 
+[project.optional-dependencies]
+benchmark = [
+    "jsonschema>=4.23.0",
+    "scipy>=1.15.0",
+]
+
 [project.scripts]
 run-models = "llm_probability_error_analysis.run_models:main"
 grade = "llm_probability_error_analysis.grade:main"

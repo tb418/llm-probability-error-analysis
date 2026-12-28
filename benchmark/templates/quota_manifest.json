@@ -1,0 +1,1473 @@
+{
+  "_note": "Curated semantic per-family quotas and bucket counts across all 73 MAST20004 generalizations.",
+  "families": {
+    "S01-G01": {
+      "section": 1,
+      "tier": "broad",
+      "total": 12,
+      "buckets": {
+        "baseline": 2,
+        "edge_mode": 5,
+        "trap": 3,
+        "twin": 2
+      },
+      "primary_enums": {
+        "mode": [
+          "adjacent_ordered",
+          "adjacent_any_order",
+          "relative_order",
+          "all_separated",
+          "top_r_exact_order",
+          "top_r_unordered",
+          "top_r_at_least_t"
+        ]
+      }
+    },
+    "S01-G02": {
+      "section": 1,
+      "tier": "narrow",
+      "total": 5,
+      "buckets": {
+        "baseline": 1,
+        "edge_mode": 1,
+        "trap": 2,
+        "twin": 1
+      },
+      "primary_enums": {
+        "replacement": [
+          "with",
+          "without"
+        ]
+      }
+    },
+    "S01-G03": {
+      "section": 1,
+      "tier": "narrow",
+      "total": 5,
+      "buckets": {
+        "baseline": 1,
+        "edge_mode": 1,
+        "trap": 2,
+        "twin": 1
+      },
+      "primary_enums": {
+        "model_type": [
+          "multiplicative_weights",
+          "additive_shifts"
+        ]
+      }
+    },
+    "S01-G04": {
+      "section": 1,
+      "tier": "broad",
+      "total": 10,
+      "buckets": {
+        "baseline": 2,
+        "edge_mode": 4,
+        "trap": 2,
+        "twin": 2
+      },
+      "primary_enums": {
+        "query_mode": [
+          "none",
+          "at_least_one",
+          "first_only",
+          "exact_mask",
+          "at_least_r"
+        ]
+      }
+    },
+    "S01-G05": {
+      "section": 1,
+      "tier": "narrow",
+      "total": 5,
+      "buckets": {
+        "baseline": 1,
+        "edge_mode": 1,
+        "trap": 2,
+        "twin": 1
+      },
+      "primary_enums": {}
+    },
+    "S01-G06": {
+      "section": 1,
+      "tier": "narrow",
+      "total": 5,
+      "buckets": {
+        "baseline": 1,
+        "edge_mode": 1,
+        "trap": 2,
+        "twin": 1
+      },
+      "primary_enums": {}
+    },
+    "S01-G07": {
+      "section": 1,
+      "tier": "narrow",
+      "total": 5,
+      "buckets": {
+        "baseline": 1,
+        "edge_mode": 1,
+        "trap": 2,
+        "twin": 1
+      },
+      "primary_enums": {
+        "mode": [
+          "at_least_one_r_collision",
+          "no_r_collision"
+        ]
+      }
+    },
+    "S01-G08": {
+      "section": 1,
+      "tier": "medium",
+      "total": 8,
+      "buckets": {
+        "baseline": 1,
+        "edge_mode": 3,
+        "trap": 2,
+        "twin": 2
+      },
+      "primary_enums": {
+        "structure": [
+          "multi_category_urn",
+          "rank_suit_deck"
+        ],
+        "hand_pattern": [
+          "exact_vector",
+          "all_distinct_ranks",
+          "single_suit_flush",
+          "rank_multiplicity_signature"
+        ]
+      }
+    },
+    "S02-G01": {
+      "section": 2,
+      "tier": "medium",
+      "total": 8,
+      "buckets": {
+        "baseline": 1,
+        "edge_mode": 3,
+        "trap": 2,
+        "twin": 2
+      },
+      "primary_enums": {
+        "cond_mode": [
+          "sum_mod",
+          "sum_range",
+          "coord_eq"
+        ],
+        "target_mode": [
+          "all_eq",
+          "abs_diff_eq",
+          "sum_ge"
+        ]
+      }
+    },
+    "S02-G02": {
+      "section": 2,
+      "tier": "medium",
+      "total": 8,
+      "buckets": {
+        "baseline": 1,
+        "edge_mode": 3,
+        "trap": 2,
+        "twin": 2
+      },
+      "primary_enums": {
+        "query_mode": [
+          "count_in_set",
+          "positional_hit"
+        ],
+        "hit_op": [
+          "eq",
+          "le"
+        ]
+      }
+    },
+    "S02-G03": {
+      "section": 2,
+      "tier": "medium",
+      "total": 8,
+      "buckets": {
+        "baseline": 1,
+        "edge_mode": 3,
+        "trap": 2,
+        "twin": 2
+      },
+      "primary_enums": {
+        "query_mode": [
+          "marginal",
+          "posterior",
+          "posterior_predictive"
+        ]
+      }
+    },
+    "S02-G04": {
+      "section": 2,
+      "tier": "narrow",
+      "total": 5,
+      "buckets": {
+        "baseline": 1,
+        "edge_mode": 1,
+        "trap": 2,
+        "twin": 1
+      },
+      "primary_enums": {
+        "query_mode": [
+          "posterior_urn",
+          "posterior_predictive"
+        ]
+      }
+    },
+    "S02-G05": {
+      "section": 2,
+      "tier": "narrow",
+      "total": 5,
+      "buckets": {
+        "baseline": 1,
+        "edge_mode": 1,
+        "trap": 2,
+        "twin": 1
+      },
+      "primary_enums": {}
+    },
+    "S02-G06": {
+      "section": 2,
+      "tier": "medium",
+      "total": 8,
+      "buckets": {
+        "baseline": 1,
+        "edge_mode": 3,
+        "trap": 2,
+        "twin": 2
+      },
+      "primary_enums": {
+        "query_mode": [
+          "series_parallel_up",
+          "at_least_one",
+          "none",
+          "exact_k"
+        ]
+      }
+    },
+    "S02-G07": {
+      "section": 2,
+      "tier": "narrow",
+      "total": 5,
+      "buckets": {
+        "baseline": 1,
+        "edge_mode": 1,
+        "trap": 2,
+        "twin": 1
+      },
+      "primary_enums": {
+        "trial_mode": [
+          "urn_replacement",
+          "die_match"
+        ]
+      }
+    },
+    "S02-G08": {
+      "section": 2,
+      "tier": "narrow",
+      "total": 5,
+      "buckets": {
+        "baseline": 1,
+        "edge_mode": 1,
+        "trap": 2,
+        "twin": 1
+      },
+      "primary_enums": {
+        "cond_finish": [
+          "unconditional",
+          "within_horizon"
+        ]
+      }
+    },
+    "S02-G09": {
+      "section": 2,
+      "tier": "broad",
+      "total": 12,
+      "buckets": {
+        "baseline": 2,
+        "edge_mode": 5,
+        "trap": 3,
+        "twin": 2
+      },
+      "primary_enums": {
+        "model_mode": [
+          "binary_seq",
+          "single_die",
+          "weighted_pair_strata"
+        ],
+        "query_type": [
+          "cond_prob",
+          "marginal_prob",
+          "joint_prob"
+        ],
+        "seq_cond_type": [
+          "sum_interval",
+          "prefix_ones"
+        ],
+        "c_v": [
+          0,
+          1
+        ]
+      }
+    },
+    "S03-G01": {
+      "section": 3,
+      "tier": "broad",
+      "total": 10,
+      "buckets": {
+        "baseline": 2,
+        "edge_mode": 4,
+        "trap": 2,
+        "twin": 2
+      },
+      "primary_enums": {
+        "sampling_mode": [
+          "without_replacement",
+          "with_replacement"
+        ],
+        "query_mode": [
+          "point",
+          "interval",
+          "cdf",
+          "mean_multiple",
+          "std_dev"
+        ]
+      }
+    },
+    "S03-G02": {
+      "section": 3,
+      "tier": "medium",
+      "total": 8,
+      "buckets": {
+        "baseline": 1,
+        "edge_mode": 3,
+        "trap": 2,
+        "twin": 2
+      },
+      "primary_enums": {
+        "stat": [
+          "min",
+          "max"
+        ],
+        "query_mode": [
+          "point",
+          "cdf",
+          "interval",
+          "std_dev"
+        ]
+      }
+    },
+    "S03-G03": {
+      "section": 3,
+      "tier": "broad",
+      "total": 12,
+      "buckets": {
+        "baseline": 2,
+        "edge_mode": 5,
+        "trap": 3,
+        "twin": 2
+      },
+      "primary_enums": {
+        "wait_mode": [
+          "first_A",
+          "both_types"
+        ],
+        "query_mode": [
+          "point",
+          "cdf",
+          "interval",
+          "tail",
+          "mean_multiple",
+          "std_dev"
+        ]
+      }
+    },
+    "S03-G04": {
+      "section": 3,
+      "tier": "broad",
+      "total": 12,
+      "buckets": {
+        "baseline": 2,
+        "edge_mode": 5,
+        "trap": 3,
+        "twin": 2
+      },
+      "primary_enums": {
+        "spec_mode": [
+          "cdf_step",
+          "unnorm_finite",
+          "unnorm_geom"
+        ],
+        "transform": [
+          "identity",
+          "affine",
+          "quad_abs",
+          "signed_sq"
+        ],
+        "query_mode": [
+          "point",
+          "half_open",
+          "closed",
+          "lotus_threshold",
+          "std_dev"
+        ]
+      }
+    },
+    "S03-G05": {
+      "section": 3,
+      "tier": "narrow",
+      "total": 5,
+      "buckets": {
+        "baseline": 1,
+        "edge_mode": 1,
+        "trap": 2,
+        "twin": 1
+      },
+      "primary_enums": {
+        "func_mode": [
+          "power",
+          "quadratic"
+        ]
+      }
+    },
+    "S03-G06": {
+      "section": 3,
+      "tier": "broad",
+      "total": 12,
+      "buckets": {
+        "baseline": 2,
+        "edge_mode": 5,
+        "trap": 3,
+        "twin": 2
+      },
+      "primary_enums": {
+        "dist_family": [
+          "pareto_tail",
+          "trunc_power",
+          "poly_bounded",
+          "exp_rate"
+        ],
+        "query_mode": [
+          "interval",
+          "lotus_threshold"
+        ],
+        "transform": [
+          "identity",
+          "exp_theta",
+          "ln",
+          "inv"
+        ]
+      }
+    },
+    "S03-G07": {
+      "section": 3,
+      "tier": "broad",
+      "total": 10,
+      "buckets": {
+        "baseline": 2,
+        "edge_mode": 4,
+        "trap": 2,
+        "twin": 2
+      },
+      "primary_enums": {
+        "base_dist": [
+          "exp",
+          "unif",
+          "pareto"
+        ],
+        "censor_mode": [
+          "right",
+          "left"
+        ],
+        "query_mode": [
+          "point_mass",
+          "cdf",
+          "interval",
+          "mean_threshold"
+        ]
+      }
+    },
+    "S03-G08": {
+      "section": 3,
+      "tier": "broad",
+      "total": 10,
+      "buckets": {
+        "baseline": 2,
+        "edge_mode": 4,
+        "trap": 2,
+        "twin": 2
+      },
+      "primary_enums": {
+        "dist_family": [
+          "laplace",
+          "hyperexp",
+          "pareto_shifted",
+          "neg_exp",
+          "beta_shifted"
+        ],
+        "query_mode": [
+          "std_dev",
+          "mean_multiple"
+        ]
+      }
+    },
+    "S04-G01": {
+      "section": 4,
+      "tier": "medium",
+      "total": 8,
+      "buckets": {
+        "baseline": 1,
+        "edge_mode": 3,
+        "trap": 2,
+        "twin": 2
+      },
+      "primary_enums": {
+        "m_trial": [
+          "bern",
+          "unif_thresh",
+          "unif_digit",
+          "die_match"
+        ]
+      }
+    },
+    "S04-G02": {
+      "section": 4,
+      "tier": "narrow",
+      "total": 5,
+      "buckets": {
+        "baseline": 1,
+        "edge_mode": 1,
+        "trap": 2,
+        "twin": 1
+      },
+      "primary_enums": {}
+    },
+    "S04-G03": {
+      "section": 4,
+      "tier": "narrow",
+      "total": 5,
+      "buckets": {
+        "baseline": 1,
+        "edge_mode": 1,
+        "trap": 2,
+        "twin": 1
+      },
+      "primary_enums": {
+        "round_mode": [
+          "multi_actor",
+          "hypergeom_hand"
+        ]
+      }
+    },
+    "S04-G04": {
+      "section": 4,
+      "tier": "narrow",
+      "total": 5,
+      "buckets": {
+        "baseline": 1,
+        "edge_mode": 1,
+        "trap": 2,
+        "twin": 1
+      },
+      "primary_enums": {}
+    },
+    "S04-G05": {
+      "section": 4,
+      "tier": "narrow",
+      "total": 5,
+      "buckets": {
+        "baseline": 1,
+        "edge_mode": 1,
+        "trap": 2,
+        "twin": 1
+      },
+      "primary_enums": {}
+    },
+    "S04-G06": {
+      "section": 4,
+      "tier": "medium",
+      "total": 8,
+      "buckets": {
+        "baseline": 1,
+        "edge_mode": 3,
+        "trap": 2,
+        "twin": 2
+      },
+      "primary_enums": {
+        "mode": [
+          "block_joint",
+          "cumulative_intervals",
+          "threshold_blocks"
+        ]
+      }
+    },
+    "S04-G07": {
+      "section": 4,
+      "tier": "narrow",
+      "total": 5,
+      "buckets": {
+        "baseline": 1,
+        "edge_mode": 1,
+        "trap": 2,
+        "twin": 1
+      },
+      "primary_enums": {
+        "sample_mode": [
+          "binom",
+          "hypergeom"
+        ]
+      }
+    },
+    "S04-G08": {
+      "section": 4,
+      "tier": "medium",
+      "total": 8,
+      "buckets": {
+        "baseline": 1,
+        "edge_mode": 3,
+        "trap": 2,
+        "twin": 2
+      },
+      "primary_enums": {
+        "k": [
+          2,
+          3,
+          4
+        ]
+      }
+    },
+    "S04-G09": {
+      "section": 4,
+      "tier": "narrow",
+      "total": 5,
+      "buckets": {
+        "baseline": 1,
+        "edge_mode": 1,
+        "trap": 2,
+        "twin": 1
+      },
+      "primary_enums": {
+        "du_mode": [
+          "direct",
+          "cond_bernoulli"
+        ]
+      }
+    },
+    "S05-G01": {
+      "section": 5,
+      "tier": "broad",
+      "total": 10,
+      "buckets": {
+        "baseline": 2,
+        "edge_mode": 4,
+        "trap": 2,
+        "twin": 2
+      },
+      "primary_enums": {
+        "mode": [
+          "segment_ratio",
+          "segment_min_length",
+          "triangle_cut",
+          "bertrand_radial",
+          "bertrand_angle"
+        ]
+      }
+    },
+    "S05-G02": {
+      "section": 5,
+      "tier": "broad",
+      "total": 10,
+      "buckets": {
+        "baseline": 2,
+        "edge_mode": 4,
+        "trap": 2,
+        "twin": 2
+      },
+      "primary_enums": {
+        "mode": [
+          "survival_memoryless",
+          "instant_failure_mixture",
+          "exp_moment_threshold",
+          "floor_discretization",
+          "laplace_threshold"
+        ]
+      }
+    },
+    "S05-G03": {
+      "section": 5,
+      "tier": "narrow",
+      "total": 5,
+      "buckets": {
+        "baseline": 1,
+        "edge_mode": 1,
+        "trap": 2,
+        "twin": 1
+      },
+      "primary_enums": {}
+    },
+    "S05-G04": {
+      "section": 5,
+      "tier": "medium",
+      "total": 8,
+      "buckets": {
+        "baseline": 1,
+        "edge_mode": 3,
+        "trap": 2,
+        "twin": 2
+      },
+      "primary_enums": {
+        "mode": [
+          "direct_gamma",
+          "thinned_arrivals"
+        ],
+        "query_mode": [
+          "interval",
+          "mean_multiple"
+        ]
+      }
+    },
+    "S05-G05": {
+      "section": 5,
+      "tier": "medium",
+      "total": 8,
+      "buckets": {
+        "baseline": 1,
+        "edge_mode": 3,
+        "trap": 2,
+        "twin": 2
+      },
+      "primary_enums": {
+        "mode": [
+          "direct_normal",
+          "density_identification",
+          "symmetric_quantile_interval"
+        ]
+      }
+    },
+    "S05-G06": {
+      "section": 5,
+      "tier": "medium",
+      "total": 8,
+      "buckets": {
+        "baseline": 1,
+        "edge_mode": 3,
+        "trap": 2,
+        "twin": 2
+      },
+      "primary_enums": {
+        "mode": [
+          "direct",
+          "kernel_moments",
+          "mean_var_matched"
+        ],
+        "query_mode": [
+          "interval",
+          "moment_threshold"
+        ]
+      }
+    },
+    "S05-G07": {
+      "section": 5,
+      "tier": "broad",
+      "total": 10,
+      "buckets": {
+        "baseline": 2,
+        "edge_mode": 4,
+        "trap": 2,
+        "twin": 2
+      },
+      "primary_enums": {
+        "base_dist": [
+          "weibull",
+          "pareto",
+          "exp"
+        ],
+        "transform_mode": [
+          "raw",
+          "power_scale",
+          "capped"
+        ],
+        "query_mode": [
+          "interval",
+          "moment_threshold"
+        ]
+      }
+    },
+    "S05-G08": {
+      "section": 5,
+      "tier": "broad",
+      "total": 12,
+      "buckets": {
+        "baseline": 2,
+        "edge_mode": 5,
+        "trap": 3,
+        "twin": 2
+      },
+      "primary_enums": {
+        "base_dist": [
+          "uniform",
+          "exp",
+          "pareto",
+          "normal"
+        ],
+        "transform_mode": [
+          "tan",
+          "exp",
+          "log_base",
+          "linear",
+          "inv_cdf"
+        ],
+        "inv_cdf_family": [
+          "burr_lomax",
+          "power_unit"
+        ],
+        "query_mode": [
+          "interval",
+          "mean_multiple"
+        ]
+      }
+    },
+    "S05-G09": {
+      "section": 5,
+      "tier": "medium",
+      "total": 8,
+      "buckets": {
+        "baseline": 1,
+        "edge_mode": 3,
+        "trap": 2,
+        "twin": 2
+      },
+      "primary_enums": {
+        "transform_mode": [
+          "square",
+          "sqrt_abs",
+          "folded_reciprocal"
+        ],
+        "base_dist": [
+          "normal",
+          "uniform",
+          "exp"
+        ]
+      }
+    },
+    "S06-G01": {
+      "section": 6,
+      "tier": "broad",
+      "total": 10,
+      "buckets": {
+        "baseline": 2,
+        "edge_mode": 4,
+        "trap": 2,
+        "twin": 2
+      },
+      "primary_enums": {
+        "spec_mode": [
+          "pmf_kernel",
+          "cdf_table"
+        ],
+        "event_mode": [
+          "linear",
+          "rectangle",
+          "product_vs_indep"
+        ],
+        "cond_mode": [
+          "none",
+          "Y_eq",
+          "linear_cond"
+        ]
+      }
+    },
+    "S06-G02": {
+      "section": 6,
+      "tier": "medium",
+      "total": 8,
+      "buckets": {
+        "baseline": 1,
+        "edge_mode": 3,
+        "trap": 2,
+        "twin": 2
+      },
+      "primary_enums": {
+        "cond_mode": [
+          "none",
+          "Y_eq",
+          "sum_le"
+        ]
+      }
+    },
+    "S06-G03": {
+      "section": 6,
+      "tier": "broad",
+      "total": 12,
+      "buckets": {
+        "baseline": 2,
+        "edge_mode": 5,
+        "trap": 3,
+        "twin": 2
+      },
+      "primary_enums": {
+        "domain_type": [
+          "rectangle",
+          "triangle_lower",
+          "triangle_sum",
+          "diamond",
+          "disk",
+          "stick_pair"
+        ],
+        "kernel_type": [
+          "uniform",
+          "monomial",
+          "sum_power",
+          "sin_sum",
+          "copula_mix"
+        ],
+        "event_type": [
+          "linear",
+          "product",
+          "radial",
+          "rectangle",
+          "closer_to_partner",
+          "wallet_payoff",
+          "piece_diff"
+        ]
+      }
+    },
+    "S06-G04": {
+      "section": 6,
+      "tier": "broad",
+      "total": 12,
+      "buckets": {
+        "baseline": 2,
+        "edge_mode": 5,
+        "trap": 3,
+        "twin": 2
+      },
+      "primary_enums": {
+        "dgp_mode": [
+          "hierarchical_given",
+          "joint_kernel"
+        ],
+        "query_type": [
+          "conditional_interval",
+          "marginal_interval"
+        ],
+        "support_type": [
+          "unit_square",
+          "triangle_upper",
+          "triangle_lower",
+          "diamond",
+          "exp_wedge"
+        ],
+        "kernel_spec": [
+          "uniform_slice",
+          "linear_sum",
+          "quad_sum",
+          "exp_wedge"
+        ]
+      }
+    },
+    "S06-G05": {
+      "section": 6,
+      "tier": "medium",
+      "total": 8,
+      "buckets": {
+        "baseline": 1,
+        "edge_mode": 3,
+        "trap": 2,
+        "twin": 2
+      },
+      "primary_enums": {
+        "query_type": [
+          "conditional_normal",
+          "joint_quadrant_rect",
+          "linear_combination"
+        ]
+      }
+    },
+    "S06-G06": {
+      "section": 6,
+      "tier": "broad",
+      "total": 12,
+      "buckets": {
+        "baseline": 2,
+        "edge_mode": 5,
+        "trap": 3,
+        "twin": 2
+      },
+      "primary_enums": {
+        "dist_x": [
+          "U",
+          "Exp",
+          "N",
+          "DU",
+          "G"
+        ],
+        "dist_y": [
+          "U",
+          "Exp",
+          "N",
+          "DU",
+          "G"
+        ],
+        "stat_type": [
+          "max",
+          "min",
+          "joint_range"
+        ]
+      }
+    },
+    "S06-G07": {
+      "section": 6,
+      "tier": "broad",
+      "total": 12,
+      "buckets": {
+        "baseline": 2,
+        "edge_mode": 5,
+        "trap": 3,
+        "twin": 2
+      },
+      "primary_enums": {
+        "family_pair": [
+          "Pn",
+          "Bi",
+          "NB",
+          "U",
+          "Gamma_same_rate",
+          "Exp_diff_rate"
+        ],
+        "op_type": [
+          "sum",
+          "diff",
+          "ratio"
+        ]
+      }
+    },
+    "S06-G08": {
+      "section": 6,
+      "tier": "medium",
+      "total": 8,
+      "buckets": {
+        "baseline": 1,
+        "edge_mode": 3,
+        "trap": 2,
+        "twin": 2
+      },
+      "primary_enums": {
+        "model_mode": [
+          "pois_binom_thin",
+          "binom_binom_thin",
+          "pois_uniform_exp",
+          "two_rv_mixture"
+        ],
+        "mix_family": [
+          "N",
+          "Exp"
+        ]
+      }
+    },
+    "S06-G09": {
+      "section": 6,
+      "tier": "narrow",
+      "total": 5,
+      "buckets": {
+        "baseline": 1,
+        "edge_mode": 1,
+        "trap": 2,
+        "twin": 1
+      },
+      "primary_enums": {}
+    },
+    "S06-G10": {
+      "section": 6,
+      "tier": "narrow",
+      "total": 5,
+      "buckets": {
+        "baseline": 1,
+        "edge_mode": 1,
+        "trap": 2,
+        "twin": 1
+      },
+      "primary_enums": {
+        "model_type": [
+          "permutation_matching",
+          "balls_in_bins"
+        ]
+      }
+    },
+    "S06-G11": {
+      "section": 6,
+      "tier": "medium",
+      "total": 8,
+      "buckets": {
+        "baseline": 1,
+        "edge_mode": 3,
+        "trap": 2,
+        "twin": 2
+      },
+      "primary_enums": {
+        "transform_mode": [
+          "sum_ratio",
+          "linear"
+        ],
+        "source_dist": [
+          "Gamma",
+          "U",
+          "Exp"
+        ]
+      }
+    },
+    "S06-G12": {
+      "section": 6,
+      "tier": "narrow",
+      "total": 5,
+      "buckets": {
+        "baseline": 1,
+        "edge_mode": 1,
+        "trap": 2,
+        "twin": 1
+      },
+      "primary_enums": {}
+    },
+    "S07-G01": {
+      "section": 7,
+      "tier": "medium",
+      "total": 8,
+      "buckets": {
+        "baseline": 1,
+        "edge_mode": 3,
+        "trap": 2,
+        "twin": 2
+      },
+      "primary_enums": {
+        "pgf_family": [
+          "poly",
+          "binom",
+          "pois",
+          "geom"
+        ],
+        "query_mode": [
+          "interval",
+          "moment_band"
+        ]
+      }
+    },
+    "S07-G02": {
+      "section": 7,
+      "tier": "medium",
+      "total": 8,
+      "buckets": {
+        "baseline": 1,
+        "edge_mode": 3,
+        "trap": 2,
+        "twin": 2
+      },
+      "primary_enums": {
+        "sum_family": [
+          "binom_sum",
+          "nb_sum",
+          "pois_sum"
+        ]
+      }
+    },
+    "S07-G03": {
+      "section": 7,
+      "tier": "broad",
+      "total": 10,
+      "buckets": {
+        "baseline": 2,
+        "edge_mode": 4,
+        "trap": 2,
+        "twin": 2
+      },
+      "primary_enums": {
+        "outer_family": [
+          "binom",
+          "pois",
+          "geom",
+          "nb"
+        ],
+        "inner_family": [
+          "binom",
+          "pois",
+          "geom",
+          "bern"
+        ]
+      }
+    },
+    "S07-G04": {
+      "section": 7,
+      "tier": "broad",
+      "total": 12,
+      "buckets": {
+        "baseline": 2,
+        "edge_mode": 5,
+        "trap": 3,
+        "twin": 2
+      },
+      "primary_enums": {
+        "dist_family": [
+          "gamma_exp",
+          "uniform",
+          "power_beta",
+          "binom",
+          "geom",
+          "pois",
+          "sym_three_point"
+        ],
+        "query_mode": [
+          "interval",
+          "skew_threshold"
+        ]
+      }
+    },
+    "S07-G05": {
+      "section": 7,
+      "tier": "narrow",
+      "total": 5,
+      "buckets": {
+        "baseline": 1,
+        "edge_mode": 1,
+        "trap": 2,
+        "twin": 1
+      },
+      "primary_enums": {}
+    },
+    "S07-G06": {
+      "section": 7,
+      "tier": "narrow",
+      "total": 5,
+      "buckets": {
+        "baseline": 1,
+        "edge_mode": 1,
+        "trap": 2,
+        "twin": 1
+      },
+      "primary_enums": {}
+    },
+    "S07-G07": {
+      "section": 7,
+      "tier": "narrow",
+      "total": 5,
+      "buckets": {
+        "baseline": 1,
+        "edge_mode": 1,
+        "trap": 2,
+        "twin": 1
+      },
+      "primary_enums": {}
+    },
+    "S07-G08": {
+      "section": 7,
+      "tier": "broad",
+      "total": 10,
+      "buckets": {
+        "baseline": 2,
+        "edge_mode": 4,
+        "trap": 2,
+        "twin": 2
+      },
+      "primary_enums": {
+        "rv_family": [
+          "bern",
+          "exp",
+          "unif",
+          "discrete_pmf",
+          "moment_matched"
+        ],
+        "stat_type": [
+          "sum",
+          "mean"
+        ]
+      }
+    },
+    "S07-G09": {
+      "section": 7,
+      "tier": "narrow",
+      "total": 5,
+      "buckets": {
+        "baseline": 1,
+        "edge_mode": 1,
+        "trap": 2,
+        "twin": 1
+      },
+      "primary_enums": {}
+    },
+    "S08-G01": {
+      "section": 8,
+      "tier": "medium",
+      "total": 8,
+      "buckets": {
+        "baseline": 1,
+        "edge_mode": 3,
+        "trap": 2,
+        "twin": 2
+      },
+      "primary_enums": {
+        "model_type": [
+          "general_matrix",
+          "running_max",
+          "symmetric_mutation"
+        ]
+      }
+    },
+    "S08-G02": {
+      "section": 8,
+      "tier": "narrow",
+      "total": 5,
+      "buckets": {
+        "baseline": 1,
+        "edge_mode": 1,
+        "trap": 2,
+        "twin": 1
+      },
+      "primary_enums": {
+        "cond_mode": [
+          "fixed_history",
+          "initial_subset"
+        ]
+      }
+    },
+    "S08-G03": {
+      "section": 8,
+      "tier": "narrow",
+      "total": 5,
+      "buckets": {
+        "baseline": 1,
+        "edge_mode": 1,
+        "trap": 2,
+        "twin": 1
+      },
+      "primary_enums": {}
+    },
+    "S08-G04": {
+      "section": 8,
+      "tier": "medium",
+      "total": 8,
+      "buckets": {
+        "baseline": 1,
+        "edge_mode": 3,
+        "trap": 2,
+        "twin": 2
+      },
+      "primary_enums": {
+        "chain_type": [
+          "general",
+          "two_state",
+          "symmetric_N",
+          "pagerank_graph"
+        ]
+      }
+    },
+    "S08-G05": {
+      "section": 8,
+      "tier": "narrow",
+      "total": 5,
+      "buckets": {
+        "baseline": 1,
+        "edge_mode": 1,
+        "trap": 2,
+        "twin": 1
+      },
+      "primary_enums": {
+        "query_mode": [
+          "interval_bounds",
+          "parity"
+        ]
+      }
+    },
+    "S08-G06": {
+      "section": 8,
+      "tier": "medium",
+      "total": 8,
+      "buckets": {
+        "baseline": 1,
+        "edge_mode": 3,
+        "trap": 2,
+        "twin": 2
+      },
+      "primary_enums": {
+        "d": [
+          1,
+          2,
+          3
+        ]
+      }
+    },
+    "S08-G07": {
+      "section": 8,
+      "tier": "medium",
+      "total": 8,
+      "buckets": {
+        "baseline": 1,
+        "edge_mode": 3,
+        "trap": 2,
+        "twin": 2
+      },
+      "primary_enums": {
+        "query_mode": [
+          "marginal_range",
+          "joint_exact",
+          "cond_total"
+        ]
+      }
+    },
+    "S08-G08": {
+      "section": 8,
+      "tier": "narrow",
+      "total": 5,
+      "buckets": {
+        "baseline": 1,
+        "edge_mode": 1,
+        "trap": 2,
+        "twin": 1
+      },
+      "primary_enums": {
+        "query_mode": [
+          "unconditional_Sn",
+          "conditional_order"
+        ]
+      }
+    },
+    "S08-G09": {
+      "section": 8,
+      "tier": "medium",
+      "total": 8,
+      "buckets": {
+        "baseline": 1,
+        "edge_mode": 3,
+        "trap": 2,
+        "twin": 2
+      },
+      "primary_enums": {
+        "observable": [
+          "residual",
+          "age",
+          "total_interval",
+          "joint_age_residual"
+        ]
+      }
+    }
+  },
+  "total_problems": 564,
+  "tier_counts": {
+    "narrow": 28,
+    "medium": 24,
+    "broad": 21
+  },
+  "section_totals": {
+    "1": 55,
+    "2": 64,
+    "3": 79,
+    "4": 54,
+    "5": 79,
+    "6": 105,
+    "7": 68,
+    "8": 60
+  }
+}

@@ -1,0 +1,127 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "MAST20004 Verified Probability Problem Record",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "problem_id",
+    "section",
+    "generalization_id",
+    "verification_mode",
+    "bucket",
+    "twin_of",
+    "trap_tag",
+    "mode_tags",
+    "params",
+    "question",
+    "answer_exact",
+    "answer_numeric",
+    "answer_true_numeric",
+    "approx_tol",
+    "working",
+    "mc_check"
+  ],
+  "properties": {
+    "problem_id": {
+      "type": "string",
+      "pattern": "^S0[1-8]-G(0[1-9]|1[0-9])-[0-9]{3}$"
+    },
+    "section": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 8
+    },
+    "generalization_id": {
+      "type": "string",
+      "pattern": "^S0[1-8]-G(0[1-9]|1[0-9])$"
+    },
+    "verification_mode": {
+      "type": "string",
+      "enum": ["Exact", "Approximate (Poisson)", "Approximate (CLT)"]
+    },
+    "bucket": {
+      "type": "string",
+      "enum": ["baseline", "edge_mode", "trap", "twin"]
+    },
+    "twin_of": {
+      "type": ["string", "null"],
+      "pattern": "^S0[1-8]-G(0[1-9]|1[0-9])-[0-9]{3}$"
+    },
+    "trap_tag": {
+      "type": ["string", "null"],
+      "minLength": 2,
+      "maxLength": 64
+    },
+    "mode_tags": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "params": {
+      "type": "object"
+    },
+    "question": {
+      "type": "string",
+      "minLength": 30
+    },
+    "answer_exact": {
+      "type": "string",
+      "minLength": 1
+    },
+    "answer_numeric": {
+      "type": "number",
+      "minimum": 0.0,
+      "maximum": 1.0
+    },
+    "answer_true_numeric": {
+      "type": ["number", "null"],
+      "minimum": 0.0,
+      "maximum": 1.0
+    },
+    "approx_tol": {
+      "type": ["number", "null"],
+      "exclusiveMinimum": 0.0,
+      "maximum": 0.1
+    },
+    "working": {
+      "type": "string",
+      "minLength": 80
+    },
+    "mc_check": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": [
+        "estimate",
+        "se",
+        "n_raw",
+        "n_eff",
+        "accept_rate",
+        "truncated",
+        "z_score",
+        "stage",
+        "passed",
+        "seed",
+        "eps_scale",
+        "approx_diff",
+        "elapsed_sec",
+        "reason"
+      ],
+      "properties": {
+        "estimate": { "type": "number", "minimum": 0.0, "maximum": 1.0 },
+        "se": { "type": "number", "minimum": 0.0 },
+        "n_raw": { "type": "integer", "minimum": 1 },
+        "n_eff": { "type": "integer", "minimum": 1 },
+        "accept_rate": { "type": "number", "exclusiveMinimum": 0.0, "maximum": 1.0 },
+        "truncated": { "type": "integer", "minimum": 0 },
+        "z_score": { "type": ["number", "null"] },
+        "stage": { "type": "string", "enum": ["A", "B"] },
+        "passed": { "type": "boolean" },
+        "seed": { "type": "integer", "minimum": 0 },
+        "eps_scale": { "type": "number", "exclusiveMinimum": 0.0 },
+        "approx_diff": { "type": ["number", "null"] },
+        "elapsed_sec": { "type": "number", "minimum": 0.0 },
+        "reason": { "type": "string" }
+      }
+    }
+  }
+}

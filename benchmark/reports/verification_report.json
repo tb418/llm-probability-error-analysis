@@ -1,0 +1,16 @@
+{
+  "scope": "all",
+  "total_checked": 564,
+  "lint_error_count": 0,
+  "lint_warning_count": 0,
+  "mc_ran": true,
+  "mc_passed": 564,
+  "mc_failed": 0,
+  "stage_b_escalations": 0,
+  "max_abs_z": 39.0236,
+  "max_abs_z_problem": "S04-G08-003",
+  "elapsed_sec": 60.33,
+  "lint_errors": [],
+  "lint_warnings": [],
+  "failure_ids": []
+}

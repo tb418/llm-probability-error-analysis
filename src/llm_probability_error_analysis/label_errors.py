@@ -80,7 +80,7 @@ def request_label(client, model, reasoning, row, problem, labels):
             f"Attempted working:\n{row['working']}\n\n"
             f"Attempted answer: {row['answer']}\n\n"
             f"Correct working:\n{problem['working']}\n\n"
-            f"FINAL ANSWER: {problem['answer']}"
+            f"FINAL ANSWER: {problem['answer_numeric']}"
         ),
         "tools": LABEL_ERROR,
         "tool_choice": {"type": "function", "name": "label_error"},

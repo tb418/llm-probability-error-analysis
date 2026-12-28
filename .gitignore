@@ -17,3 +17,6 @@ wheels/
 
 # Data
 data/raw/
+
+# Benchmark rebuild and verification outputs
+benchmark/build/

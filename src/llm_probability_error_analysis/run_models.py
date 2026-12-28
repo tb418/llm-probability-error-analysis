@@ -52,6 +52,7 @@ def parse_args():
     parser.add_argument("-p", "--problems", type=pathlib.Path, default=pathlib.Path("data/problems.jsonl"), help="Problems file")
     parser.add_argument("-o", "--output", type=pathlib.Path, default=pathlib.Path("data/raw"), help="Output directory")
     parser.add_argument("-w", "--workers", type=int, default=4, choices=range(1, 33), metavar="N", help="Parallel requests")
+    parser.add_argument("-s", "--provider", metavar="SLUG", help="OpenRouter provider slug")
 
     return parser.parse_args()
 
@@ -111,12 +112,15 @@ def write_row(path, row):
             file.write(json.dumps(row) + "\n")
 
 
-def request_working(client, model, reasoning, problem):
+def request_working(client, model, reasoning, problem, provider):
     kwargs = {
         "model": model,
         "instructions": WORKING_INSTRUCTIONS,
         "input": problem["question"],
+        "extra_body": {"provider": {"sort": "price"}},
     }
+    if provider:
+        kwargs["extra_body"] = {"provider": {"only": [provider], "allow_fallbacks": False}}
     if reasoning is not None:
         kwargs["reasoning"] = {"effort": reasoning}
     res = client.responses.create(**kwargs)
@@ -129,7 +133,7 @@ def request_working(client, model, reasoning, problem):
     return text
 
 
-def request_answer(client, model, reasoning, problem, working):
+def request_answer(client, model, reasoning, problem, working, provider):
     conversation = [
         {"role": "user", "content": problem["question"]},
         {"role": "assistant", "content": working},
@@ -141,6 +145,8 @@ def request_answer(client, model, reasoning, problem, working):
         "tools": SUBMIT_ANSWER,
         "tool_choice": {"type": "function", "name": "submit_answer"},
     }
+    if provider:
+        kwargs["extra_body"] = {"provider": {"only": [provider], "allow_fallbacks": False}}
     if reasoning is not None:
         kwargs["reasoning"] = {"effort": reasoning}
     for _ in range(2):
@@ -163,13 +169,13 @@ def is_correct(answer, problem):
     return submitted == expected
 
 
-def run_one(client, model, reasoning, problem):
+def run_one(client, model, reasoning, problem, provider):
     working = ""
     answer = None
     error = None
     try:
-        working = request_working(client, model, reasoning, problem)
-        answer = request_answer(client, model, reasoning, problem, working)
+        working = request_working(client, model, reasoning, problem, provider)
+        answer = request_answer(client, model, reasoning, problem, working, provider)
     except Exception as exc:
         error = str(exc)
     return {
@@ -184,7 +190,7 @@ def run_one(client, model, reasoning, problem):
     }
 
 
-def run_jobs(client, jobs, path, workers):
+def run_jobs(client, jobs, path, workers, provider):
     remaining = {}
     for model, reasoning, problem in jobs:
         remaining[(model, reasoning)] = remaining.get((model, reasoning), 0) + 1
@@ -201,7 +207,7 @@ def run_jobs(client, jobs, path, workers):
                 started.add(pair)
         if first:
             tqdm.write(f"Querying {model} on {reasoning}...")
-        row = run_one(client, model, reasoning, problem)
+        row = run_one(client, model, reasoning, problem, provider)
         write_row(path, row)
         with state:
             remaining[pair] -= 1
@@ -256,7 +262,7 @@ def main():
     jobs = build_jobs(args.models, args.reasoning, problems, model_reasoning)
 
     # Run queries on models
-    run_jobs(client, jobs, path, args.workers)
+    run_jobs(client, jobs, path, args.workers, args.provider)
 
 
 if __name__ == "__main__":

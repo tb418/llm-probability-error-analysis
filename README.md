@@ -32,7 +32,7 @@ Each model is asked for working, then for a number. A row is marked correct when
 uv run run-models openai/gpt-oss-120b -r low medium
 ```
 
-Pass more model IDs to run them in the same sweep. `-w` sets the number of parallel requests (1–32, default 4). Results go to a timestamped file in `data/raw/`.
+Pass more model IDs to run them in the same sweep. `-w` sets the number of parallel requests (1–32, default 4). `-s` pins both requests to one OpenRouter provider slug and turns fallbacks off. Results go to a timestamped file in `data/raw/`.
 
 ## Label errors
 

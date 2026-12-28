@@ -159,7 +159,7 @@ def request_answer(client, model, reasoning, problem, working):
 def is_correct(answer, problem):
     place = Decimal("0.0001")
     submitted = Decimal(str(answer)).quantize(place, rounding=ROUND_HALF_UP)
-    expected = Decimal(str(problem["answer"])).quantize(place, rounding=ROUND_HALF_UP)
+    expected = Decimal(str(problem["answer_numeric"])).quantize(place, rounding=ROUND_HALF_UP)
     return submitted == expected
 
 
@@ -208,12 +208,12 @@ def run_jobs(client, jobs, path, workers):
             last = remaining[pair] == 0
         if last:
             tqdm.write(f"Finished querying {model} on {reasoning}...")
-        bar.update(1)
 
     with ThreadPoolExecutor(max_workers=workers) as pool:
         futures = [pool.submit(work, job) for job in jobs]
         for future in as_completed(futures):
             future.result()
+            bar.update(1)
     bar.close()
     tqdm.write(f"Wrote to {path}")
 

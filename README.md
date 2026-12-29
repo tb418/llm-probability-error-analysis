@@ -42,7 +42,7 @@ Correct rows are labeled `None` without a model call. Wrong rows are sent to the
 uv run label-errors openai/gpt-oss-120b data/raw/2026-12-03_21-11-29.jsonl -r low
 ```
 
-The labeled copy is written next to the run file, with `-labeled` added to the name.
+Pass more than one run file to label them in the same command. Labels found in earlier files are offered to later files. `-s` pins requests to one OpenRouter provider slug and turns fallbacks off. Each labeled copy is written next to its run file, with `-labeled` added to the name.
 
 ## Verify the benchmark
 

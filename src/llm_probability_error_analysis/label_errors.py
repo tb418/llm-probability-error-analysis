@@ -34,20 +34,30 @@ LABEL_INSTRUCTIONS = (
     "Find the first error in the attempted working. "
     "The correct working is provided after the attempt. "
     "The correct answer is the last line after \"FINAL ANSWER:\" and is correct to at least 4 decimal places. "
+    "The attempted answer did not match FINAL ANSWER to 4 decimal places. "
+    "If the working is correct except for rounding or too few decimal places, use Rounding error. "
     "Call label_error with one of these labels, or create a new one: {labels}."
 )
 
-STARTING_LABELS = {"None", "Unidentified", "No answer submitted", "Arithmetic"}
+STARTING_LABELS = {
+    "None",
+    "Unidentified",
+    "No answer submitted",
+    "Arithmetic error",
+    "Rounding error",
+    "Submission mismatch",
+}
 
 
 def parse_args():
     parser = argparse.ArgumentParser(description="Label errors in a probability run.")
 
     parser.add_argument("model", metavar="MODEL", help="Labeler model ID")
-    parser.add_argument("file", type=pathlib.Path, metavar="FILE", help="Run file")
+    parser.add_argument("files", nargs="+", type=pathlib.Path, metavar="FILE", help="Run files")
     parser.add_argument("-p", "--problems", type=pathlib.Path, default=pathlib.Path("data/problems.jsonl"), help="Problems file")
     parser.add_argument("-r", "--reasoning", default="low", metavar="LEVEL", help="Reasoning level")
     parser.add_argument("-w", "--workers", type=int, default=4, choices=range(1, 33), metavar="N", help="Parallel requests")
+    parser.add_argument("-s", "--provider", metavar="SLUG", help="OpenRouter provider slug")
     
     return parser.parse_args()
 
@@ -70,7 +80,7 @@ def write_row(path, row):
             file.write(json.dumps(row) + "\n")
 
 
-def request_label(client, model, reasoning, row, problem, labels):
+def request_label(client, model, reasoning, row, problem, labels, provider):
     choices = sorted(labels - {"None"})
     kwargs = {
         "model": model,
@@ -85,6 +95,8 @@ def request_label(client, model, reasoning, row, problem, labels):
         "tools": LABEL_ERROR,
         "tool_choice": {"type": "function", "name": "label_error"},
     }
+    if provider:
+        kwargs["extra_body"] = {"provider": {"only": [provider], "allow_fallbacks": False}}
     if reasoning is not None:
         kwargs["reasoning"] = {"effort": reasoning}
     for _ in range(2):
@@ -102,29 +114,31 @@ def request_label(client, model, reasoning, row, problem, labels):
     raise RuntimeError("No label")
 
 
-def label_row(client, model, reasoning, row, problem, labels):
+def label_row(client, model, reasoning, row, problem, labels, provider):
     if row["correct"]:
         row["error_label"] = "None"
         return row
-    if not str(row.get("working") or "").strip():
+    if str(row.get("error") or "").startswith("Error code:"):
+        row["error_label"] = None
+        return row
+    if not str(row.get("working") or "").strip() or row.get("answer") is None:
         row["error_label"] = "No answer submitted"
         return row
     if problem is None:
         row["error_label"] = "Unidentified"
         return row
     try:
-        row["error_label"] = request_label(client, model, reasoning, row, problem, labels)
+        row["error_label"] = request_label(client, model, reasoning, row, problem, labels, provider)
     except Exception as exc:
         row["error_label"] = "Unidentified"
         row["label_error"] = str(exc)
     return row
 
 
-def label_rows(client, model, reasoning, rows, problems, file, path, workers):
+def label_rows(client, model, reasoning, rows, problems, file, path, workers, labels, provider):
     pair = (model, reasoning)
     remaining = {pair: len(rows)}
     started = set()
-    labels = set(STARTING_LABELS)
     state = threading.Lock()
     bar = tqdm(total=len(rows))
 
@@ -137,15 +151,15 @@ def label_rows(client, model, reasoning, rows, problems, file, path, workers):
             choices = set(labels)
         if first:
             tqdm.write(f"Querying {model} on {reasoning} for {file}...")
-        labeled = label_row(client, model, reasoning, row, problem, choices)
+        labeled = label_row(client, model, reasoning, row, problem, choices, provider)
         write_row(path, labeled)
         with state:
-            if labeled["error_label"] not in labels:
+            if labeled["error_label"] is not None and labeled["error_label"] not in labels:
                 labels.add(labeled["error_label"])
             remaining[pair] -= 1
             last = remaining[pair] == 0
         if last:
-            tqdm.write(f"Finished querying {model} on {reasoning}...")
+            tqdm.write(f"Finished querying {model} on {reasoning} for {file}...")
         bar.update(1)
 
     with ThreadPoolExecutor(max_workers=workers) as pool:
@@ -158,18 +172,14 @@ def label_rows(client, model, reasoning, rows, problems, file, path, workers):
 
 def main():
     args = parse_args()
-
-    if not args.file.is_file():
-        print(f"ERROR: Cannot read run file {args.file}")
-        sys.exit(1)
+    
     if not args.problems.is_file():
         print(f"ERROR: Cannot read problems file {args.problems}")
         sys.exit(1)
-
-    rows = load_jsonl(args.file)
+    
     problems = {problem["problem_id"]: problem for problem in load_jsonl(args.problems)}
-    if not rows:
-        print(f"ERROR: No rows in {args.file}")
+    if not problems:
+        print(f"ERROR: No rows in {args.problems}")
         sys.exit(1)
 
     load_dotenv()
@@ -184,8 +194,19 @@ def main():
         timeout=180,
     )
 
-    path = args.file.with_name(f"{args.file.stem}-labeled{args.file.suffix}")
-    label_rows(client, args.model, args.reasoning, rows, problems, args.file, path, args.workers)
+    labels = set(STARTING_LABELS)
+    for file in args.files:
+        if not file.is_file():
+            print(f"ERROR: Cannot read run file {file}")
+            sys.exit(1)
+        
+        rows = load_jsonl(file)
+        if not rows:
+            print(f"ERROR: No rows in {file}")
+            sys.exit(1)
+        
+        path = file.with_name(f"{file.stem}-labeled{file.suffix}")
+        label_rows(client, args.model, args.reasoning, rows, problems, file, path, args.workers, labels, args.provider)
 
 
 if __name__ == "__main__":

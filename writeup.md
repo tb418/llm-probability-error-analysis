@@ -37,7 +37,7 @@ To make the error counts reliable, all 1,155 non-null error rows were checked ag
 | ![Error labels across all runs](figures/error_labels.png) |
 | *All 1,155 audited errors across 60 labels, stacked by model* |
 
-The stacked colors in the error chart show a clear split between `llama-3.1-8b-instruct` (dark red) and the five newer models. Almost all of the probability and math setup errors below the top five bars belong to `llama-3.1-8b-instruct`, including `Incorrect event definition` (68 of 81 rows), `False case enumeration` (34 of 37), `Incorrect combinatorics` (26 of 28), `Incorrect integral evaluation` (23 of 25), and `Incorrect conditional probability` (22 of 24).
+The stacked colors in the error chart show a clear split between `llama-3.1-8b-instruct` (dark red) and the five newer models. Almost all of the probability and math setup errors below the top five bars belong to `llama-3.1-8b-instruct`, including `Incorrect event definition` (68 of 81 rows), `False case enumeration` (34 of 37), `Incorrect combinatorics` (27 of 28), `Incorrect integral evaluation` (22 of 25), and `Incorrect conditional probability` (22 of 24).
 
 Across the five newer models (640 errors out of 7,889 scored attempts), five calculation and submission categories make up 88.4% of all errors:
 
@@ -49,7 +49,7 @@ Across the five newer models (640 errors out of 7,889 scored attempts), five cal
 
 Checking all 209 `Rounding error` rows directly changes how the headline number should be read. Out of 209 rounding failures, 184 (88.0%) match the reference answer to 3 decimal places, and 150 (71.8%) are off by exactly `0.0001`. Another 67 (32.1%) submitted 3 or fewer decimal places (such as `0.556` instead of `0.5562`, or `0.636` instead of `0.6355`), largely because the working prompt did not ask for 4 decimal places. Several misses on top models come from rounding twice, such as `gpt-6-luna` at max reasoning rounding `0.8867497` to `0.88675` in text and then submitting `0.8868` instead of `0.8867`. Grading strictly to 4 decimal places without a calculator therefore makes models with sound probability reasoning look worse than they are.
 
-Three examples show how models go wrong in practice.
+The examples below show one probability mistake, one arithmetic mistake, and one submission mistake.
 
 ### Example 1: false independence on a shared random variable (`S05-G03-004`, `nemotron-3.5-lightning`)
 
@@ -59,13 +59,13 @@ An EV charging hub has 3 bays with independent $\mathrm{Exp}(0.4)$ remaining tim
 
 The mistake is treating $\{R_1 > Y\}$ and $\{R_2 > Y\}$ as unconditionally independent. Because both inequalities share the same random variable $Y$, they are only conditionally independent given $Y$ and are positively correlated unconditionally. Using competing exponentials, $Y$ must finish before $\min(R_1, R_2) \sim \mathrm{Exp}(0.8)$, which gives $\frac{0.2}{0.8 + 0.2} = \frac{1}{5} = 0.2$.
 
-### Example 2: collapsing a compound Poisson sum (`S07-G03-005`, `gpt-oss-20b` low)
+### Example 2: unscaled fraction addition (`S07-G02-002`, `gpt-6-luna` low and medium)
 
-Let $N \sim \mathrm{Pn}(2.0)$ and $X_i \sim \mathrm{Pn}(1.5)$ be independent, with $S_N = \sum_{i=1}^N X_i$. The question asks for $\mathbb{P}(S_N \ge 3)$.
+Three independent assembly stations run sequential tests with pass probability $0.5$. The failure counts before each station reaches its pass target follow $X_1 \sim \mathrm{NB}(1, 0.5)$, $X_2 \sim \mathrm{NB}(2, 0.5)$, and $X_3 \sim \mathrm{NB}(2, 0.5)$, with total failures $S_3 = X_1 + X_2 + X_3$. The question asks for $\mathbb{P}(S_3 \le 4)$.
 
-`gpt-oss-20b` at low reasoning multiplies the two means to claim $S_N \sim \mathrm{Pn}(2 \times 1.5) = \mathrm{Pn}(3)$, then evaluates $1 - 8.5e^{-3} \approx 0.5765$.
+`gpt-6-luna` uses probability generating functions to show $S_3 \sim \mathrm{NB}(5, 0.5)$ and writes the exact sum $\sum_{k=0}^{4} \binom{k+4}{4} \frac{1}{2^{k+5}}$. It then puts the five binomial coefficients directly over the largest denominator without scaling the earlier terms by powers of $2$, computing $\frac{1 + 5 + 15 + 35 + 70}{512} = \frac{126}{512} = \frac{63}{256}$ (`0.2461`).
 
-The mistake is assuming a compound Poisson sum of Poisson summands stays Poisson. A compound sum has the same mean $3$, but it follows a Neyman Type A distribution with larger variance $\lambda_N(\lambda_X + \lambda_X^2) = 7.5$ and extra probability mass at zero because $N = 0$ forces $S_N = 0$. Expanding the nested probability generating function $P_{S_N}(z) = \exp(2(e^{1.5(z-1)} - 1))$ through $z^2$ and subtracting from $1$ gives `0.4935`.
+The probability setup is right, and the error is pure fraction arithmetic. Scaling each term to the common denominator $512$ gives $\frac{16 + 40 + 60 + 70 + 70}{512} = \frac{256}{512} = 0.5$. `gpt-6-luna` made the same arithmetic slip at both low and medium reasoning before solving it at high and max.
 
 ### Example 3: extraction and notation bugs (`S07-G04-009`, `gpt-oss-120b` low, and multi-part prompts)
 

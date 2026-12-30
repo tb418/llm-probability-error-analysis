@@ -292,8 +292,7 @@ def plot_section_heatmap(df, output_dir, fmt):
     ax.tick_params(axis="both", length=0)
     ax.set_xlabel("")
     ax.set_ylabel("")
-
-    # Subtle group dividers and bold model labels on the left
+    
     for i, (model, start, end) in enumerate(group_spans):
         if i > 0:
             ax.axhline(start, color="#ffffff", linewidth=5.5)

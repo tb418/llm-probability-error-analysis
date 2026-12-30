@@ -11,11 +11,11 @@ Read the full writeup in [writeup.md](writeup.md) and the dataset verification s
 
 ## Key findings
 
-Across 6 models and 15 reasoning configurations, 8,453 attempts were scored after excluding 7 provider API errors. Strong models solve almost all problems when given higher reasoning effort, and most of their remaining failures are mechanical rather than conceptual.
+Across 6 models and 15 reasoning configurations, 8,453 attempts were scored after excluding 7 provider API errors. Strong models solve almost all problems when given higher reasoning effort, and most of their remaining mistakes are calculation or submission errors rather than probability mistakes.
 
 - Higher reasoning effort produced large gains on three of the four reasoning models. Accuracy rose from 67.2% to 91.4% on `gpt-oss-20b`, from 84.2% to 98.2% on `gpt-oss-120b`, and from 88.7% to 99.5% on `gpt-6-luna`.
 - `deepseek-v4.1-flash-1214` started high at low reasoning effort (96.1%) and improved slightly at max reasoning effort (97.7%).
-- Across 1,155 audited errors spanning 60 labels, over half came from four mechanical categories: `Arithmetic error` (27.6%), `Rounding error` (18.1%), `Incorrect standard normal CDF value` (5.7%), and `Submission mismatch` (5.3%).
+- Across 1,155 audited errors spanning 60 labels, over half came from four calculation and submission categories: `Arithmetic error` (27.6%), `Rounding error` (18.1%), `Incorrect standard normal CDF value` (5.7%), and `Submission mismatch` (5.3%).
 - Conceptual probability mistakes, such as `Incorrect event definition` (7.0%) and `False case enumeration` (3.2%), came mostly from `llama-3.1-8b-instruct` (8.7% overall accuracy).
 
 ## Setup

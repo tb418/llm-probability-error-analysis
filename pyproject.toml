@@ -1,7 +1,7 @@
 [project]
 name = "llm-probability-error-analysis"
 version = "0.1.0"
-description = "Add your description here"
+description = "Error analysis of language models on probability problems"
 readme = "README.md"
 authors = [
     { name = "TB" }
